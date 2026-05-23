@@ -1,0 +1,308 @@
+<div class="space-y-8">
+  
+  <!-- Welcome and Stats Panel -->
+  <div class="relative overflow-hidden bg-gradient-to-r from-purple-900 via-indigo-900 to-pink-900 text-white rounded-3xl p-6 md:p-8 shadow-xl">
+    <!-- Glowing background items -->
+    <div class="absolute -top-12 -left-12 w-64 h-64 rounded-full bg-purple-500/20 blur-3xl pointer-events-none"></div>
+    <div class="absolute bottom-0 right-0 w-80 h-80 rounded-full bg-pink-500/10 blur-3xl pointer-events-none"></div>
+    
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-center relative z-10">
+      <div class="lg:col-span-2 space-y-4">
+        <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight">
+          Welcome Back, <%= @user.full_name %>!
+        </h1>
+        <p class="text-indigo-150 text-sm md:text-base leading-relaxed max-w-xl">
+          Expand your horizons today. You have an active learning streak of 
+          <span class="font-extrabold text-pink-400"><%= @user.learning_streak %> days</span>! 
+          Check out your suggested matching exchanges below to keep the learning alive.
+        </p>
+        <div class="flex items-center space-x-6 pt-2">
+          <div>
+            <span class="block text-2xl font-black text-pink-400 font-heading"><%= @user.rating %> <i class="fa-solid fa-star text-xs"></i></span>
+            <span class="text-xs text-indigo-200">Instructor Rating</span>
+          </div>
+          <div class="h-8 w-[1px] bg-indigo-500"></div>
+          <div>
+            <span class="block text-2xl font-black text-pink-400 font-heading"><%= @user.achievement_badges.count %></span>
+            <span class="text-xs text-indigo-200">Earned Badges</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Profile Completion Gauge -->
+      <div class="glassmorphism bg-white/10 border-white/20 p-5 rounded-2xl flex items-center justify-between">
+        <div>
+          <span class="block text-xs font-bold uppercase tracking-wider text-indigo-200">Profile Setup</span>
+          <span class="block text-2xl font-black font-heading mt-1"><%= @completion_rate %>%</span>
+          <%= link_to "Complete settings", edit_profile_path(@user), class: "text-xs font-semibold text-pink-300 hover:underline mt-2 inline-block" %>
+        </div>
+        <!-- Modern Gauge Ring -->
+        <div class="relative h-20 w-20 flex items-center justify-center">
+          <svg class="w-full h-full transform -rotate-90">
+            <circle cx="40" cy="40" r="34" stroke="rgba(255,255,255,0.15)" stroke-width="6" fill="transparent" />
+            <circle cx="40" cy="40" r="34" stroke="#F43F5E" stroke-width="6" fill="transparent" 
+              stroke-dasharray="213" stroke-dashoffset="<%= 213 - (213 * @completion_rate / 100) %>" />
+          </svg>
+          <span class="absolute text-sm font-bold"><%= @completion_rate %>%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Grid Workspace -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <!-- Left/Middle Content Block (Matches, Chats, Swaps) -->
+    <div class="lg:col-span-2 space-y-8">
+      
+      <!-- Skill Match suggestions -->
+      <div>
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center">
+            <i class="fa-solid fa-arrows-split-up-and-left text-indigo-600 mr-2"></i> Custom Matches
+          </h2>
+          <%= link_to "Explore all", search_path, class: "text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline" %>
+        </div>
+
+        <% if @suggested_matches.any? %>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <% @suggested_matches.each do |match| %>
+              <% other_user = match[:user] %>
+              <div class="glassmorphism p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col justify-between hover:shadow-md transition-shadow duration-200">
+                <div class="space-y-3">
+                  <!-- Match Percent Header -->
+                  <div class="flex justify-between items-center">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
+                      <i class="fa-solid fa-circle-check"></i> <%= match[:match_percentage] %>% Match
+                    </span>
+                    <span class="text-xs font-bold text-amber-500"><%= other_user.rating %> <i class="fa-solid fa-star"></i></span>
+                  </div>
+
+                  <!-- User profile snippet -->
+                  <div class="flex items-center space-x-3">
+                    <% if other_user.profile_image.attached? %>
+                      <%= image_tag other_user.profile_image, class: "h-11 w-11 rounded-full object-cover border border-slate-100" %>
+                    <% else %>
+                      <div class="h-11 w-11 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-600 flex items-center justify-center text-white font-extrabold text-sm">
+                        <%= other_user.full_name[0].upcase %>
+                      </div>
+                    <% end %>
+                    <div>
+                      <h4 class="text-sm font-bold"><%= other_user.full_name %></h4>
+                      <p class="text-xs text-slate-400"><%= other_user.location || "Earth" %></p>
+                    </div>
+                  </div>
+
+                  <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2"><%= other_user.bio %></p>
+
+                  <!-- Teach/Learn Badges -->
+                  <div class="space-y-1.5 pt-2">
+                    <div class="flex flex-wrap gap-1 items-center">
+                      <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Teaches:</span>
+                      <% other_user.teach_skills.limit(2).each do |skill| %>
+                        <span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400"><%= skill.name %></span>
+                      <% end %>
+                    </div>
+                    <div class="flex flex-wrap gap-1 items-center">
+                      <span class="text-[10px] font-bold uppercase text-slate-400 mr-1">Wants:</span>
+                      <% other_user.learn_skills.limit(2).each do |skill| %>
+                        <span class="px-2 py-0.5 text-[10px] font-semibold rounded bg-pink-50 dark:bg-pink-900/20 text-pink-500 dark:text-pink-400"><%= skill.name %></span>
+                      <% end %>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="pt-4 mt-4 border-t border-slate-100 dark:border-slate-750 flex items-center justify-between">
+                  <!-- Match reasons -->
+                  <div class="text-[10px] text-slate-400 italic">
+                    <% if match[:shared_learn].any? %>
+                      He wants to learn <%= match[:shared_learn].first.name %>!
+                    <% elsif match[:shared_teach].any? %>
+                      She teaches <%= match[:shared_teach].first.name %>!
+                    <% else %>
+                      Mutual categories!
+                    <% end %>
+                  </div>
+                  <%= link_to "View Profile", profile_path(other_user), class: "text-xs font-extrabold text-indigo-600 dark:text-indigo-400 hover:underline" %>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="glassmorphism p-8 rounded-2xl shadow-sm text-center text-slate-400">
+            <i class="fa-solid fa-arrows-split-up-and-left text-4xl mb-3 block text-indigo-300"></i>
+            <p class="text-sm font-semibold">No direct skill matches found yet.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">Try adding more Teach or Learn skills on your settings page to unlock matches!</p>
+            <%= link_to "Add Skills Now", edit_profile_path(@user), class: "mt-4 inline-flex px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors" %>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Pending Swap Requests -->
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center mb-4">
+          <i class="fa-solid fa-handshake text-indigo-600 mr-2"></i> Pending Swaps
+        </h2>
+
+        <% if @pending_received_requests.any? || @pending_sent_requests.any? %>
+          <div class="space-y-4">
+            <!-- Received Requests -->
+            <% @pending_received_requests.each do |req| %>
+              <div class="glassmorphism p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0">
+                <div class="flex items-center space-x-3">
+                  <div class="h-10 w-10 rounded-full bg-indigo-500 flex items-center justify-center text-white font-extrabold text-sm">
+                    <%= req.sender.full_name[0].upcase %>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold"><%= req.sender.full_name %> <span class="text-xs text-slate-400 font-normal">(@<%= req.sender.username %>)</span></h4>
+                    <p class="text-xs text-slate-500 mt-1 leading-snug">
+                      Wants to learn <span class="font-semibold text-pink-500"><%= req.requested_skill.name %></span> in exchange for teaching you <span class="font-semibold text-purple-600"><%= req.offered_skill.name %></span>.
+                    </p>
+                    <p class="text-xs text-slate-400 italic mt-1 bg-slate-50 dark:bg-slate-800/40 p-2 rounded-lg border border-slate-100 dark:border-slate-700">"<%= req.message %>"</p>
+                  </div>
+                </div>
+                <!-- Action Buttons -->
+                <div class="flex items-center space-x-2 self-end md:self-auto">
+                  <%= button_to "Decline", swap_request_path(req, status: 'rejected'), method: :patch, class: "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 dark:text-slate-350 dark:hover:bg-slate-750 transition-colors border border-slate-200 dark:border-slate-700" %>
+                  <%= button_to "Accept", swap_request_path(req, status: 'accepted'), method: :patch, class: "px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm" %>
+                </div>
+              </div>
+            <% end %>
+
+            <!-- Sent Requests -->
+            <% @pending_sent_requests.each do |req| %>
+              <div class="glassmorphism p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center space-y-4 md:space-y-0 opacity-80">
+                <div class="flex items-center space-x-3">
+                  <div class="h-10 w-10 rounded-full bg-slate-500 flex items-center justify-center text-white font-extrabold text-sm">
+                    <%= req.receiver.full_name[0].upcase %>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold">Sent to <%= req.receiver.full_name %> <span class="px-2 py-0.5 text-[9px] font-bold uppercase rounded bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">Pending Recipient</span></h4>
+                    <p class="text-xs text-slate-500 mt-1 leading-snug">
+                      Offered your <span class="font-semibold text-purple-600"><%= req.offered_skill.name %></span> in exchange for learning their <span class="font-semibold text-pink-500"><%= req.requested_skill.name %></span>.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="glassmorphism p-6 rounded-2xl shadow-sm text-center text-slate-400">
+            <i class="fa-solid fa-handshake-simple text-3xl mb-2 block text-indigo-300"></i> No pending requests at the moment.
+          </div>
+        <% end %>
+      </div>
+
+    </div>
+
+    <!-- Right Side Sidebar (Chats, Popular Skills, Activity) -->
+    <div class="space-y-8">
+      
+      <!-- Recent Chats snippet -->
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center mb-4">
+          <i class="fa-solid fa-comments text-indigo-600 mr-2"></i> Recent Chats
+        </h2>
+
+        <% if @recent_chats.any? %>
+          <div class="glassmorphism rounded-2xl border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-750 overflow-hidden shadow-sm">
+            <% @recent_chats.each do |room| %>
+              <% other = room.other_user(current_user) %>
+              <% unread = room.unread_messages_count(current_user) %>
+              <%= link_to chat_room_path(room), class: "block p-4 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors" do %>
+                <div class="flex items-center space-x-3">
+                  <div class="relative flex-shrink-0">
+                    <% if other.profile_image.attached? %>
+                      <%= image_tag other.profile_image, class: "h-10 w-10 rounded-full object-cover border border-slate-100" %>
+                    <% else %>
+                      <div class="h-10 w-10 rounded-full bg-indigo-100 dark:bg-slate-700 flex items-center justify-center text-indigo-600 dark:text-white font-extrabold text-sm">
+                        <%= other.full_name[0].upcase %>
+                      </div>
+                    <% end %>
+                    <% if other.online? %>
+                      <span class="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>
+                    <% end %>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div class="flex justify-between items-center">
+                      <h4 class="text-sm font-bold truncate"><%= other.full_name %></h4>
+                      <span class="text-[10px] text-slate-400">
+                        <%= room.last_message ? time_ago_in_words(room.last_message.created_at) : '' %>
+                      </span>
+                    </div>
+                    <div class="flex justify-between items-center mt-1">
+                      <p class="text-xs text-slate-400 dark:text-slate-450 truncate flex-1 pr-4">
+                        <%= room.last_message ? room.last_message.content : "Start the conversation..." %>
+                      </p>
+                      <% if unread > 0 %>
+                        <span class="px-1.5 py-0.5 rounded-full bg-indigo-600 text-white text-[9px] font-bold"><%= unread %></span>
+                      <% end %>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+            <% end %>
+          </div>
+        <% else %>
+          <div class="glassmorphism p-6 rounded-2xl shadow-sm text-center text-slate-400">
+            <i class="fa-solid fa-comment-slash text-3xl mb-2 block text-indigo-300"></i> No chats started yet.
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Popular Skills -->
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center mb-4 font-heading">
+          <i class="fa-solid fa-fire text-indigo-600 mr-2"></i> Hot Skills
+        </h2>
+
+        <div class="glassmorphism rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-sm space-y-3">
+          <% if @popular_skills.any? %>
+            <% @popular_skills.each do |skill| %>
+              <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2.5">
+                  <span class="h-2 w-2 rounded-full bg-indigo-500"></span>
+                  <span class="text-xs font-bold"><%= skill.name %></span>
+                </div>
+                <span class="px-2 py-0.5 text-[9px] font-semibold rounded-full bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400">
+                  <%= skill.users_count %> users
+                </span>
+              </div>
+            <% end %>
+          <% else %>
+            <p class="text-slate-400 text-center text-xs">No shared skills recorded yet.</p>
+          <% end %>
+        </div>
+      </div>
+
+      <!-- System Activity Feed -->
+      <div>
+        <h2 class="text-2xl font-extrabold text-slate-900 dark:text-white flex items-center mb-4">
+          <i class="fa-solid fa-rss text-indigo-600 mr-2"></i> Activity Feed
+        </h2>
+
+        <div class="glassmorphism rounded-2xl p-4 border border-slate-100 dark:border-slate-800 shadow-sm space-y-4">
+          <% if @activities.any? %>
+            <div class="space-y-4 relative before:absolute before:left-2.5 before:top-2 before:bottom-2 before:w-[1px] before:bg-slate-200 dark:before:bg-slate-700">
+              <% @activities.each do |act| %>
+                <div class="flex items-start space-x-3 relative">
+                  <div class="h-6 w-6 rounded-full bg-indigo-50 dark:bg-indigo-900/20 text-xs flex items-center justify-center relative z-10">
+                    <%= act[:icon] %>
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <p class="text-xs text-slate-650 dark:text-slate-350 leading-relaxed font-semibold"><%= act[:text] %></p>
+                    <span class="text-[10px] text-slate-400 block mt-0.5"><%= time_ago_in_words(act[:time]) %> ago</span>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          <% else %>
+            <p class="text-slate-400 text-center text-xs">No recent community updates.</p>
+          <% end %>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>

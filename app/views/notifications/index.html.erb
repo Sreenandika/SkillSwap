@@ -1,0 +1,55 @@
+<div class="max-w-2xl mx-auto space-y-8">
+  <div class="flex justify-between items-center">
+    <div>
+      <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">All Notifications</h1>
+      <p class="text-xs text-slate-500 mt-1">Stay updated on your message history, swap requests, and review ratings.</p>
+    </div>
+    
+    <% if current_user.notifications.where(read_status: false).any? %>
+      <%= button_to "Mark All as Read", mark_all_as_read_notifications_path, method: :post, class: "px-4 py-2 rounded-xl text-xs font-bold text-indigo-650 bg-indigo-50 hover:bg-indigo-100 dark:bg-slate-800 dark:text-indigo-400 dark:hover:bg-slate-700 transition-colors" %>
+    <% end %>
+  </div>
+
+  <div class="glassmorphism rounded-3xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-lg divide-y divide-slate-100 dark:divide-slate-750">
+    <% if @notifications.any? %>
+      <% @notifications.each do |notif| %>
+        <div class="p-5 hover:bg-slate-50/50 dark:hover:bg-slate-800/20 transition-colors flex items-start justify-between space-x-3 <%= notif.read_status ? 'opacity-60' : 'bg-indigo-50/10' %>">
+          <div class="flex items-start space-x-4">
+            <div class="mt-1 h-8 w-8 rounded-full flex items-center justify-center bg-slate-100 dark:bg-slate-800">
+              <% if notif.title.include?("Request") %>
+                <i class="fa-solid fa-handshake text-indigo-600"></i>
+              <% elsif notif.title.include?("Message") %>
+                <i class="fa-solid fa-comment text-pink-500"></i>
+              <% else %>
+                <i class="fa-solid fa-bell text-purple-500"></i>
+              <% end %>
+            </div>
+
+            <div>
+              <h4 class="text-sm font-bold text-slate-950 dark:text-white"><%= notif.title %></h4>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed"><%= notif.body %></p>
+              <span class="text-[10px] text-slate-400 block mt-2 font-semibold"><%= time_ago_in_words(notif.created_at) %> ago</span>
+            </div>
+          </div>
+
+          <% unless notif.read_status %>
+            <%= button_to mark_as_read_notification_path(notif), method: :post, class: "px-2.5 py-1 rounded-lg text-[10px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm" do %>
+              Mark Read
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+      
+      <!-- Pagination -->
+      <div class="p-4 flex justify-center">
+        <%= paginate @notifications %>
+      </div>
+    <% else %>
+      <div class="p-12 text-center text-slate-400">
+        <i class="fa-solid fa-bell-slash text-4xl mb-3 block text-indigo-300"></i>
+        <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-1">No notifications</h3>
+        <p class="text-xs text-slate-500 dark:text-slate-400">We'll alert you here when new swap events happen.</p>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,16 @@
+<div class="flex justify-start mb-2 message-wrapper" data-message-user-id="<%= message.user_id %>">
+  <div class="max-w-[70%] space-y-1">
+    
+    <!-- Message Bubble -->
+    <div class="message-bubble p-3.5 rounded-2xl text-xs md:text-sm leading-relaxed shadow-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-100 dark:border-slate-750 rounded-tl-none">
+      <p class="whitespace-pre-wrap"><%= message.content %></p>
+    </div>
+
+    <!-- Timestamp -->
+    <div class="message-meta flex items-center space-x-1.5 justify-start text-[10px] text-slate-400">
+      <span class="font-semibold text-slate-400 mr-1"><%= message.user.full_name %></span>
+      <span><%= message.created_at.strftime("%I:%M %p") %></span>
+    </div>
+
+  </div>
+</div>

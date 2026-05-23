@@ -1,0 +1,163 @@
+<div class="space-y-8">
+  <div class="flex justify-between items-center">
+    <div>
+      <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Admin Dashboard</h1>
+      <p class="text-xs text-slate-500 mt-1">Monitor site operations, manage user directories, and moderate reviews.</p>
+    </div>
+    <span class="px-3.5 py-1.5 rounded-full text-xs font-bold bg-purple-500 text-white"><i class="fa-solid fa-user-shield"></i> System Admin</span>
+  </div>
+
+  <!-- Analytics Stats Cards -->
+  <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="glassmorphism p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800">
+      <span class="block text-[10px] font-bold text-slate-400 uppercase">Total Users</span>
+      <span class="block text-3xl font-black mt-1 font-heading"><%= @total_users %></span>
+    </div>
+    <div class="glassmorphism p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800">
+      <span class="block text-[10px] font-bold text-slate-400 uppercase">Total Swaps</span>
+      <span class="block text-3xl font-black mt-1 font-heading"><%= @total_swaps %></span>
+    </div>
+    <div class="glassmorphism p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800">
+      <span class="block text-[10px] font-bold text-slate-400 uppercase">Completed Swaps</span>
+      <span class="block text-3xl font-black mt-1 font-heading text-emerald-500"><%= @completed_swaps %></span>
+    </div>
+    <div class="glassmorphism p-5 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-800">
+      <span class="block text-[10px] font-bold text-slate-400 uppercase">Active Reviews</span>
+      <span class="block text-3xl font-black mt-1 font-heading"><%= @total_reviews %></span>
+    </div>
+  </div>
+
+  <!-- Workspace Grid (User management & Reviews moderation) -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+    
+    <!-- User Management Table (Left side) -->
+    <div class="lg:col-span-2 space-y-4">
+      <div class="flex justify-between items-center mb-2">
+        <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center">
+          <i class="fa-solid fa-users text-indigo-600 mr-2"></i> Manage Users
+        </h3>
+      </div>
+
+      <div class="glassmorphism rounded-3xl border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs md:text-sm">
+            <thead>
+              <tr class="bg-slate-50 dark:bg-slate-850 text-slate-450 uppercase font-bold text-[10px] border-b border-slate-100 dark:border-slate-750">
+                <th class="p-4">User</th>
+                <th class="p-4">Location</th>
+                <th class="p-4">Rating</th>
+                <th class="p-4">Streak</th>
+                <th class="p-4 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-750">
+              <% @users.each do |user| %>
+                <tr class="hover:bg-slate-50/50 dark:hover:bg-slate-805/30 transition-colors">
+                  <td class="p-4 flex items-center space-x-3">
+                    <div class="h-8 w-8 rounded-full bg-slate-100 dark:bg-slate-850 flex items-center justify-center font-bold text-xs">
+                      <%= user.full_name[0].upcase %>
+                    </div>
+                    <div>
+                      <span class="block font-bold text-slate-900 dark:text-white"><%= user.full_name %></span>
+                      <span class="block text-[10px] text-slate-400">@<%= user.username %></span>
+                    </div>
+                  </td>
+                  <td class="p-4 text-slate-500 dark:text-slate-450 font-semibold"><%= user.location.present? ? user.location : 'Remote' %></td>
+                  <td class="p-4 text-amber-500 font-extrabold"><%= user.rating %> <i class="fa-solid fa-star text-[10px]"></i></td>
+                  <td class="p-4 text-pink-500 font-bold"><%= user.learning_streak %> days</td>
+                  <td class="p-4 text-right">
+                    <div class="flex items-center justify-end space-x-1.5">
+                      <!-- Toggle Admin -->
+                      <%= button_to toggle_admin_admin_user_path(user), method: :post, class: "px-2 py-1 rounded text-[10px] font-bold #{user.admin? ? 'bg-purple-100 text-purple-750' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}" do %>
+                        <%= user.admin? ? 'Revoke Admin' : 'Make Admin' %>
+                      <% end %>
+
+                      <!-- Delete account -->
+                      <%= button_to admin_user_path(user), method: :delete, data: { confirm: "Are you sure you want to permanently delete user #{user.full_name}?" }, class: "px-2 py-1 rounded text-[10px] font-bold bg-pink-50 text-pink-650 hover:bg-pink-100 dark:bg-pink-900/20 dark:text-pink-400" do %>
+                        Delete
+                      <% end %>
+                    </div>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        <div class="p-4 border-t border-slate-100 dark:border-slate-750 flex justify-center">
+          <%= paginate @users, param_name: :users_page %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Side (Reviews moderation & Skill distributions) -->
+    <div class="space-y-8">
+      
+      <!-- Review Moderation column -->
+      <div>
+        <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center mb-4">
+          <i class="fa-solid fa-message-slash text-indigo-600 mr-2"></i> Moderate Reviews
+        </h3>
+
+        <% if @reviews.any? %>
+          <div class="glassmorphism rounded-3xl border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-750 overflow-hidden shadow-sm">
+            <% @reviews.each do |rev| %>
+              <div class="p-4 space-y-2">
+                <div class="flex justify-between items-center text-xs">
+                  <span class="font-bold truncate max-w-[70%]">@<%= rev.reviewer.username %> &rarr; @<%= rev.reviewed_user.username %></span>
+                  <%= button_to admin_review_path(rev), method: :delete, data: { confirm: "Delete this review?" }, class: "text-slate-400 hover:text-pink-500 p-0.5", aria: { label: "Delete review" } do %>
+                    <i class="fa-solid fa-trash-can"></i>
+                  <% end %>
+                </div>
+                <p class="text-xs text-slate-500 dark:text-slate-400 line-clamp-2 italic leading-relaxed bg-slate-50 dark:bg-slate-850 p-2.5 rounded-lg border border-slate-100 dark:border-slate-750">
+                  "<%= rev.comment %>"
+                </p>
+                <div class="text-[10px] font-bold text-amber-500 flex items-center justify-between">
+                  <span>Rating: <%= rev.rating %> <i class="fa-solid fa-star"></i></span>
+                  <span class="text-slate-400 font-normal"><%= time_ago_in_words(rev.created_at) %> ago</span>
+                </div>
+              </div>
+            <% end %>
+          </div>
+          <div class="mt-4 flex justify-center">
+            <%= paginate @reviews, param_name: :reviews_page %>
+          </div>
+        <% else %>
+          <div class="glassmorphism p-6 rounded-2xl text-center text-slate-400">
+            <i class="fa-regular fa-comment text-2xl mb-2 block text-indigo-300"></i> No reviews written yet.
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Skill Categories Analytics -->
+      <div>
+        <h3 class="text-xl font-bold text-slate-900 dark:text-white flex items-center mb-4">
+          <i class="fa-solid fa-chart-pie text-indigo-600 mr-2"></i> Category Share
+        </h3>
+
+        <div class="glassmorphism rounded-3xl p-5 border border-slate-100 dark:border-slate-800 shadow-sm space-y-4">
+          <% if @category_distribution.any? %>
+            <div class="space-y-3">
+              <% @category_distribution.each do |cat, count| %>
+                <div class="space-y-1">
+                  <div class="flex justify-between text-[11px] font-bold">
+                    <span><%= cat %></span>
+                    <span><%= count %> skills</span>
+                  </div>
+                  <!-- Progress bar percentage mock -->
+                  <div class="w-full bg-slate-100 dark:bg-slate-800 h-1.5 rounded-full overflow-hidden">
+                    <% max_val = [@category_distribution.values.max, 1].max %>
+                    <div class="bg-indigo-500 h-1.5 rounded-full" style="width: <%= (count.to_f / max_val * 100).to_i %>%"></div>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          <% else %>
+            <p class="text-slate-400 text-center text-xs">No analytics data recorded.</p>
+          <% end %>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+</div>

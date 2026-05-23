@@ -1,0 +1,138 @@
+<style>
+  /* Align current user messages to the right side and style with gradient bubbles */
+  [data-message-user-id="<%= current_user.id %>"] {
+    justify-content: flex-end !important;
+  }
+  [data-message-user-id="<%= current_user.id %>"] .message-bubble {
+    background: linear-gradient(to bottom right, #7c3aed, #4f46e5) !important;
+    color: white !important;
+    border-top-right-radius: 0px !important;
+    border-top-left-radius: 16px !important;
+    border: none !important;
+  }
+  [data-message-user-id="<%= current_user.id %>"] .message-meta {
+    justify-content: flex-end !important;
+  }
+</style>
+
+<div class="max-w-4xl mx-auto">
+  <div class="glassmorphism rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl overflow-hidden flex flex-col h-[75vh]">
+    
+    <!-- Chat Room Header -->
+    <div class="p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50 flex justify-between items-center">
+      <div class="flex items-center space-x-3">
+        <%= link_to chat_rooms_path, class: "text-slate-450 hover:text-indigo-600 transition-colors p-1.5 md:hidden" do %>
+          <i class="fa-solid fa-arrow-left text-lg"></i>
+        <% end %>
+        
+        <div class="relative flex-shrink-0">
+          <% if @other_user.profile_image.attached? %>
+            <%= image_tag @other_user.profile_image, class: "h-11 w-11 rounded-full object-cover border border-slate-200" %>
+          <% else %>
+            <div class="h-11 w-11 rounded-full bg-indigo-500 flex items-center justify-center text-white font-extrabold text-sm">
+              <%= @other_user.full_name[0].upcase %>
+            </div>
+          <% end %>
+          <% if @other_user.online? %>
+            <span class="absolute bottom-0 right-0 block h-2.5 w-2.5 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>
+          <% end %>
+        </div>
+
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">
+            <%= @other_user.full_name %>
+          </h2>
+          <p class="text-xs text-slate-400">
+            <%= @other_user.location || "Remote" %> &bull; 
+            <% if @other_user.online? %>
+              <span class="text-emerald-500 font-semibold">Active Now</span>
+            <% else %>
+              <span>Offline</span>
+            <% end %>
+          </p>
+        </div>
+      </div>
+
+      <div>
+        <%= link_to profile_path(@other_user), class: "px-3 py-1.5 text-xs font-bold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors" do %>
+          <i class="fa-solid fa-user mr-1 text-indigo-500"></i> View Profile
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Turbo Stream Subscriber -->
+    <%= turbo_stream_from @chat_room %>
+
+    <!-- Scrollable Message Body -->
+    <div id="messages-window" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 bg-slate-50/20 dark:bg-slate-900/10">
+      <div id="messages-container-<%= @chat_room.id %>" class="space-y-4">
+        <%= render @messages %>
+      </div>
+    </div>
+
+    <!-- Emoji quick bar -->
+    <div class="px-4 py-1.5 bg-slate-50/50 dark:bg-slate-800/40 border-t border-slate-200 dark:border-slate-750 flex items-center space-x-2.5">
+      <span class="text-[10px] font-bold text-slate-400 uppercase">Quick Emoji:</span>
+      <div class="flex items-center space-x-2">
+        <% %w[👋 👍 😊 🎓 💡 💻 🚀 🎨 🤝].each do |emoji| %>
+          <button onclick="insertEmoji('<%= emoji %>')" class="text-sm hover:scale-125 transition-transform focus:outline-none"><%= emoji %></button>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Chat Message Input Form -->
+    <div class="p-4 border-t border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/50">
+      <%= form_for([@chat_room, @new_message], data: { turbo_confirm: false }, html: { id: "chat-message-form", class: "flex items-center space-x-3" }) do |f| %>
+        <div class="flex-1 relative">
+          <%= f.text_field :content, id: "message-input", autocomplete: "off", placeholder: "Type your message...", required: true, class: "block w-full px-4 py-3 border border-slate-200 dark:border-slate-750 bg-white dark:bg-slate-900 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all" %>
+        </div>
+        <%= f.submit "Send", class: "px-5 py-3 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-750 hover:to-indigo-750 shadow-md shadow-indigo-100 dark:shadow-none transition-all cursor-pointer" %>
+      <% end %>
+    </div>
+
+  </div>
+</div>
+
+<!-- Auto scrolling and form reset javascript -->
+<script>
+  // Insert emoji helper
+  function insertEmoji(emoji) {
+    const input = document.getElementById('message-input');
+    if (input) {
+      input.value += emoji;
+      input.focus();
+    }
+  }
+
+  // Auto scroll to bottom
+  function scrollToBottom() {
+    const windowEl = document.getElementById('messages-window');
+    if (windowEl) {
+      windowEl.scrollTop = windowEl.scrollHeight;
+    }
+  }
+
+  // On page load
+  document.addEventListener('DOMContentLoaded', () => {
+    scrollToBottom();
+
+    // Reset input on form submit
+    const form = document.getElementById('chat-message-form');
+    if (form) {
+      form.addEventListener('ajax:success', () => {
+        document.getElementById('message-input').value = '';
+        scrollToBottom();
+      });
+    }
+  });
+
+  // Observe container mutations to scroll on new turbo streams incoming
+  const observer = new MutationObserver(() => {
+    scrollToBottom();
+  });
+  
+  const container = document.getElementById('messages-container-<%= @chat_room.id %>');
+  if (container) {
+    observer.observe(container, { childList: true });
+  }
+</script>

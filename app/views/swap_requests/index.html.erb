@@ -1,0 +1,147 @@
+<div class="space-y-8">
+  <div>
+    <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Exchange Swaps</h1>
+    <p class="text-xs text-slate-500 mt-1">Manage your proposed and received skill exchange requests.</p>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+    
+    <!-- Received Requests Column -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center mb-4 font-heading">
+        <i class="fa-solid fa-download text-indigo-600 mr-2"></i> Received Proposals
+      </h2>
+
+      <% if @received_requests.any? %>
+        <div class="space-y-4">
+          <% @received_requests.each do |req| %>
+            <%
+              status_classes = case req.status
+              when 'pending' then 'bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400'
+              when 'accepted' then 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'
+              when 'rejected' then 'bg-pink-50 dark:bg-pink-900/20 text-pink-500 dark:text-pink-400'
+              when 'completed' then 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400'
+              end
+            %>
+            <div class="glassmorphism p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+              <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider <%= status_classes %>">
+                    <%= req.status %>
+                  </span>
+                  <span class="text-[10px] text-slate-400"><%= time_ago_in_words(req.created_at) %> ago</span>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                  <div class="h-9 w-9 rounded-full bg-indigo-100 flex items-center justify-center font-bold text-sm">
+                    <%= req.sender.full_name[0].upcase %>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold"><%= req.sender.full_name %></h4>
+                    <p class="text-xs text-slate-450">@<%= req.sender.username %> &bull; Location: <%= req.sender.location || "Remote" %></p>
+                  </div>
+                </div>
+
+                <div class="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl space-y-2 text-xs border border-slate-100 dark:border-slate-750">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400 font-bold uppercase text-[9px]">They Offer:</span>
+                    <span class="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 font-semibold"><%= req.offered_skill.name %></span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400 font-bold uppercase text-[9px]">They Request:</span>
+                    <span class="px-2 py-0.5 rounded bg-pink-50 dark:bg-pink-900/20 text-pink-500 dark:text-pink-400 font-semibold"><%= req.requested_skill.name %></span>
+                  </div>
+                </div>
+
+                <p class="text-xs text-slate-550 dark:text-slate-400 italic">"<%= req.message %>"</p>
+              </div>
+
+              <!-- Action buttons for received requests -->
+              <div class="flex justify-end items-center space-x-2 pt-4 mt-4 border-t border-slate-100 dark:border-slate-750">
+                <%= link_to "View Profile", profile_path(req.sender), class: "text-xs font-bold text-slate-500 hover:text-slate-700 mr-auto" %>
+
+                <% if req.status == 'pending' %>
+                  <%= button_to "Decline", swap_request_path(req, status: 'rejected'), method: :patch, class: "px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 border border-slate-200 dark:text-slate-350 dark:hover:bg-slate-750 dark:border-slate-700" %>
+                  <%= button_to "Accept", swap_request_path(req, status: 'accepted'), method: :patch, class: "px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors shadow-sm" %>
+                <% elsif req.status == 'accepted' %>
+                  <%= button_to "Mark Completed", swap_request_path(req, status: 'completed'), method: :patch, class: "px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-sm" %>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="glassmorphism p-8 rounded-2xl text-center text-slate-400 border border-slate-100 dark:border-slate-800">
+          <i class="fa-solid fa-download text-3xl mb-2 block text-indigo-300"></i> No proposals received yet.
+        </div>
+      <% end %>
+    </div>
+
+    <!-- Sent Requests Column -->
+    <div class="space-y-4">
+      <h2 class="text-xl font-bold text-slate-900 dark:text-white flex items-center mb-4">
+        <i class="fa-solid fa-upload text-indigo-600 mr-2"></i> Sent Proposals
+      </h2>
+
+      <% if @sent_requests.any? %>
+        <div class="space-y-4">
+          <% @sent_requests.each do |req| %>
+            <%
+              status_classes = case req.status
+              when 'pending' then 'bg-amber-50 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400'
+              when 'accepted' then 'bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400'
+              when 'rejected' then 'bg-pink-50 dark:bg-pink-900/20 text-pink-500 dark:text-pink-400'
+              when 'completed' then 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400'
+              end
+            %>
+            <div class="glassmorphism p-5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col justify-between hover:shadow-md transition-shadow">
+              <div class="space-y-3">
+                <div class="flex justify-between items-center">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider <%= status_classes %>">
+                    <%= req.status %>
+                  </span>
+                  <span class="text-[10px] text-slate-400"><%= time_ago_in_words(req.created_at) %> ago</span>
+                </div>
+
+                <div class="flex items-center space-x-3">
+                  <div class="h-9 w-9 rounded-full bg-slate-200 flex items-center justify-center font-bold text-sm">
+                    <%= req.receiver.full_name[0].upcase %>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold"><%= req.receiver.full_name %></h4>
+                    <p class="text-xs text-slate-450">@<%= req.receiver.username %> &bull; Location: <%= req.receiver.location || "Remote" %></p>
+                  </div>
+                </div>
+
+                <div class="p-3 bg-slate-50 dark:bg-slate-850 rounded-xl space-y-2 text-xs border border-slate-100 dark:border-slate-750">
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400 font-bold uppercase text-[9px]">You Offer:</span>
+                    <span class="px-2 py-0.5 rounded bg-purple-50 dark:bg-purple-900/30 text-purple-600 dark:text-purple-400 font-semibold"><%= req.offered_skill.name %></span>
+                  </div>
+                  <div class="flex items-center justify-between">
+                    <span class="text-slate-400 font-bold uppercase text-[9px]">You Request:</span>
+                    <span class="px-2 py-0.5 rounded bg-pink-50 dark:bg-pink-900/20 text-pink-500 dark:text-pink-400 font-semibold"><%= req.requested_skill.name %></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action buttons for sent requests -->
+              <div class="flex justify-end items-center space-x-2 pt-4 mt-4 border-t border-slate-100 dark:border-slate-750">
+                <%= link_to "View Profile", profile_path(req.receiver), class: "text-xs font-bold text-slate-500 hover:text-slate-700 mr-auto" %>
+
+                <% if req.status == 'accepted' %>
+                  <%= button_to "Mark Completed", swap_request_path(req, status: 'completed'), method: :patch, class: "px-4 py-1.5 rounded-lg text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-sm" %>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="glassmorphism p-8 rounded-2xl text-center text-slate-400 border border-slate-100 dark:border-slate-800">
+          <i class="fa-solid fa-upload text-3xl mb-2 block text-indigo-300"></i> No proposals sent yet.
+        </div>
+      <% end %>
+    </div>
+
+  </div>
+</div>

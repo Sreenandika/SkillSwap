@@ -1,0 +1,64 @@
+<div class="space-y-8">
+  <div>
+    <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Conversations</h1>
+    <p class="text-xs text-slate-500 mt-1">Direct real-time conversations with your skill exchange partners.</p>
+  </div>
+
+  <div class="max-w-2xl mx-auto">
+    <% if @chat_rooms.any? %>
+      <div class="glassmorphism rounded-3xl border border-slate-100 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-750 overflow-hidden shadow-lg">
+        <% @chat_rooms.each do |room| %>
+          <% other = room.other_user(current_user) %>
+          <% unread = room.unread_messages_count(current_user) %>
+          
+          <%= link_to chat_room_path(room), class: "block p-5 hover:bg-slate-50/50 dark:hover:bg-slate-800/30 transition-all duration-200" do %>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center space-x-4">
+                <!-- User Avatar -->
+                <div class="relative flex-shrink-0">
+                  <% if other.profile_image.attached? %>
+                    <%= image_tag other.profile_image, class: "h-12 w-12 rounded-full object-cover border border-indigo-500 shadow-sm" %>
+                  <% else %>
+                    <div class="h-12 w-12 rounded-full bg-gradient-to-tr from-purple-500 to-indigo-600 flex items-center justify-center text-white font-extrabold text-sm border-2 border-indigo-500 shadow-sm">
+                      <%= other.full_name[0].upcase %>
+                    </div>
+                  <% end %>
+                  <% if other.online? %>
+                    <span class="absolute bottom-0.5 right-0.5 block h-3 w-3 rounded-full bg-emerald-500 ring-2 ring-white dark:ring-slate-900"></span>
+                  <% end %>
+                </div>
+
+                <!-- Chat details -->
+                <div class="min-w-0">
+                  <h4 class="text-base font-bold text-slate-900 dark:text-white truncate"><%= other.full_name %></h4>
+                  <p class="text-xs text-slate-400 mt-0.5 truncate max-w-sm">
+                    <%= room.last_message ? room.last_message.content : "Start your exchange coordination here..." %>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Unread / Timestamp badge -->
+              <div class="flex flex-col items-end space-y-2">
+                <span class="text-[10px] text-slate-400">
+                  <%= room.last_message ? time_ago_in_words(room.last_message.created_at) + " ago" : '' %>
+                </span>
+                <% if unread > 0 %>
+                  <span class="px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold animate-pulse"><%= unread %> unread</span>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% else %>
+      <div class="glassmorphism p-12 rounded-3xl shadow-sm text-center text-slate-400 max-w-md mx-auto">
+        <div class="h-20 w-20 rounded-full bg-slate-100 dark:bg-slate-850 flex items-center justify-center text-3xl mx-auto mb-4 text-indigo-500">
+          <i class="fa-solid fa-comment-slash"></i>
+        </div>
+        <h3 class="text-xl font-bold text-slate-900 dark:text-white mb-2">No active chats</h3>
+        <p class="text-sm text-slate-550 dark:text-slate-400 leading-relaxed mb-4">Chat rooms are automatically opened when a swap proposal is accepted.</p>
+        <%= link_to "Find Swappers Now", search_path, class: "inline-flex px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors shadow-md" %>
+      </div>
+    <% end %>
+  </div>
+</div>
